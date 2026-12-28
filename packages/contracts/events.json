@@ -1,0 +1,32 @@
+{
+  "version": "2.0.0",
+  "event_types": [
+    "workflow.started",
+    "workflow.paused",
+    "workflow.resumed",
+    "workflow.completed",
+    "workflow.failed",
+    "agent.started",
+    "agent.progress",
+    "agent.completed",
+    "agent.failed",
+    "task.updated",
+    "file.changed",
+    "execution.started",
+    "execution.output",
+    "execution.stopped",
+    "test.completed",
+    "approval.required",
+    "security.finding",
+    "usage.updated"
+  ],
+  "envelope": {
+    "event_id": "uuid",
+    "project_id": "uuid",
+    "workflow_id": "uuid|null",
+    "event_type": "string",
+    "timestamp": "iso8601",
+    "sequence_number": "integer",
+    "payload": "object"
+  }
+}

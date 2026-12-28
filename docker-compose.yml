@@ -1,0 +1,67 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: devmind
+      POSTGRES_PASSWORD: devmind_change_me
+      POSTGRES_DB: devmind
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U devmind"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  backend:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/backend.Dockerfile
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://devmind:devmind_change_me@postgres:5432/devmind
+      REDIS_URL: redis://redis:6379/0
+      EXECUTION_WORKER_URL: http://execution-worker:8090
+      EXECUTION_WORKER_TOKEN: ${EXECUTION_WORKER_TOKEN:-devmind-internal-worker-token}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - workspaces_data:/app/data
+
+  execution-worker:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/worker.Dockerfile
+    environment:
+      EXECUTION_WORKER_TOKEN: ${EXECUTION_WORKER_TOKEN:-devmind-internal-worker-token}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - workspaces_data:/app/data
+    # Note: Only the dedicated execution-worker mounts docker.sock, NEVER the public backend API.
+
+  frontend:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/frontend.Dockerfile
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+
+volumes:
+  postgres_data:
+  workspaces_data:
